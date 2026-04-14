@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Métodos Iterativos — UMSA | Joshua Cossio</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d47;
+    --accent: #00c9ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --accent4: #f59e0b;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --gs-color: #00c9ff;
+    --sor-color: #a78bfa;
+    --cg-color: #10b981;
+    --exact-color: #f59e0b;
+    --red: #ef4444;
+    --font-mono: 'Space Mono', monospace;
+    --font-display: 'Syne', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Grid background ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,201,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,201,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 20px 0;
+    background: rgba(10,14,26,0.9);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .logo { display: flex; flex-direction: column; }
+  .logo-title {
+    font-size: 1.1rem; font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  .logo-sub { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); margin-top: 2px; }
+  .badge {
+    font-family: var(--font-mono); font-size: 0.7rem;
+    padding: 4px 10px; border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .badge span { color: var(--accent); }
+
+  /* ── Hero ── */
+  .hero { padding: 56px 0 40px; text-align: center; }
+  .hero-eyebrow {
+    font-family: var(--font-mono); font-size: 0.72rem;
+    color: var(--accent); letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 16px; opacity: 0.8;
+  }
+  .hero-title {
+    font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800;
+    line-height: 1.1; letter-spacing: -1px; margin-bottom: 16px;
+  }
+  .hero-title span {
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .hero-desc { color: var(--text-muted); max-width: 600px; margin: 0 auto; line-height: 1.7; font-size: 0.95rem; }
+
+  /* ── Section titles ── */
+  .section-title {
+    font-size: 1.3rem; font-weight: 700; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::before {
+    content: ''; width: 4px; height: 22px; border-radius: 2px;
+    background: linear-gradient(var(--accent), var(--accent2));
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px;
+    margin-bottom: 24px;
+  }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 10px;
+  }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; gap: 4px; background: var(--bg); border-radius: 8px; padding: 4px; }
+  .tab-btn {
+    padding: 8px 18px; border: none; border-radius: 6px; cursor: pointer;
+    font-family: var(--font-display); font-size: 0.82rem; font-weight: 600;
+    color: var(--text-muted); background: transparent; transition: all 0.2s;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-btn.active { color: var(--bg); background: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── Matrix input grid ── */
+  .matrix-section { margin-bottom: 28px; }
+  .matrix-label { font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 10px; }
+  .matrix-grid {
+    display: grid;
+    gap: 6px;
+  }
+  .matrix-row { display: flex; gap: 6px; align-items: center; }
+  .matrix-row-label {
+    font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);
+    width: 22px; text-align: right; flex-shrink: 0;
+  }
+  .matrix-equals { font-size: 1.2rem; color: var(--text-muted); padding: 0 6px; flex-shrink: 0; }
+  input[type="number"] {
+    width: 70px; padding: 8px 6px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-family: var(--font-mono);
+    font-size: 0.82rem; text-align: center;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); }
+  input.b-input {
+    background: rgba(0,201,255,0.07);
+    border-color: rgba(0,201,255,0.25);
+  }
+
+  /* ── Config row ── */
+  .config-row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+  .config-field { display: flex; flex-direction: column; gap: 6px; }
+  .config-label { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
+  .config-input {
+    padding: 8px 12px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; color: var(--text); font-family: var(--font-mono);
+    font-size: 0.82rem; width: 120px;
+    -moz-appearance: textfield;
+  }
+  .config-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .config-input:focus { outline: none; border-color: var(--accent); }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 11px 28px; border: none; border-radius: 8px; cursor: pointer;
+    font-family: var(--font-display); font-size: 0.88rem; font-weight: 700;
+    transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0080ff);
+    color: var(--bg);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(0,201,255,0.3); }
+  .btn-secondary {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted);
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--text); }
+
+  .action-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  /* ── Results ── */
+  #results-area { display: none; }
+
+  .method-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .method-card {
+    background: var(--surface2); border-radius: 10px; padding: 18px;
+    border: 1px solid var(--border); position: relative; overflow: hidden;
+  }
+  .method-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .method-card.gs::before { background: var(--gs-color); }
+  .method-card.sor::before { background: var(--sor-color); }
+  .method-card.cg::before { background: var(--cg-color); }
+  .method-card.exact::before { background: var(--exact-color); }
+
+  .method-card-title {
+    font-size: 0.82rem; font-weight: 700; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .method-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .method-dot.gs { background: var(--gs-color); }
+  .method-dot.sor { background: var(--sor-color); }
+  .method-dot.cg { background: var(--cg-color); }
+  .method-dot.exact { background: var(--exact-color); }
+
+  .result-values { display: flex; flex-direction: column; gap: 6px; }
+  .result-row {
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 0.78rem;
+    padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-label { color: var(--text-muted); }
+  .result-value { color: var(--text); font-weight: 700; }
+
+  .stat-pills { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .stat-pill {
+    padding: 3px 10px; border-radius: 20px; font-size: 0.7rem;
+    font-family: var(--font-mono); font-weight: 700;
+  }
+  .stat-pill.iters { background: rgba(0,201,255,0.1); color: var(--accent); border: 1px solid rgba(0,201,255,0.2); }
+  .stat-pill.error { background: rgba(16,185,129,0.1); color: var(--cg-color); border: 1px solid rgba(16,185,129,0.2); }
+
+  /* ── Chart ── */
+  .chart-wrap { position: relative; height: 280px; margin-bottom: 24px; }
+  canvas { width: 100% !important; height: 100% !important; }
+
+  /* ── Comparison table ── */
+  .comp-table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  thead tr { background: var(--surface2); }
+  th {
+    padding: 10px 14px; text-align: left;
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 700;
+    color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase;
+    border-bottom: 2px solid var(--border);
+  }
+  td {
+    padding: 9px 14px; border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 0.78rem;
+  }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 0.68rem; font-weight: 700;
+  }
+  .tag-gs { background: rgba(0,201,255,0.12); color: var(--gs-color); }
+  .tag-sor { background: rgba(167,139,250,0.12); color: var(--sor-color); }
+  .tag-cg { background: rgba(16,185,129,0.12); color: var(--cg-color); }
+  .tag-exact { background: rgba(245,158,11,0.12); color: var(--exact-color); }
+
+  /* ── Iteration table ── */
+  .iter-table-wrap { max-height: 360px; overflow-y: auto; }
+  .iter-table-wrap::-webkit-scrollbar { width: 6px; }
+  .iter-table-wrap::-webkit-scrollbar-track { background: var(--surface2); }
+  .iter-table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── Props table ── */
+  .props-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .prop-card {
+    background: var(--surface2); border-radius: 8px; padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .prop-title { font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
+  .prop-value { font-size: 1rem; font-weight: 700; color: var(--accent); font-family: var(--font-mono); }
+  .prop-value.green { color: var(--cg-color); }
+  .prop-value.amber { color: var(--exact-color); }
+
+  /* ── Error badge ── */
+  .error-msg {
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+    color: #fca5a5; padding: 12px 16px; border-radius: 8px;
+    font-family: var(--font-mono); font-size: 0.82rem; margin-bottom: 20px;
+    display: none;
+  }
+
+  /* ── Footer ── */
+  footer {
+    margin-top: 60px; padding: 24px 0;
+    border-top: 1px solid var(--border);
+    text-align: center; color: var(--text-muted);
+    font-size: 0.75rem; font-family: var(--font-mono);
+  }
+
+  /* ── Loading ── */
+  .loading { display: none; }
+  .spinner {
+    display: inline-block; width: 16px; height: 16px;
+    border: 2px solid rgba(0,201,255,0.2); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Preset buttons ── */
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .preset-btn {
+    padding: 6px 14px; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 6px; cursor: pointer; font-family: var(--font-mono); font-size: 0.72rem;
+    color: var(--text-muted); transition: all 0.2s;
+  }
+  .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Size selector ── */
+  .size-row { display: flex; gap: 8px; margin-bottom: 20px; align-items: center; }
+  .size-label { font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); }
+  .size-btn {
+    padding: 5px 14px; border: 1px solid var(--border);
+    background: var(--surface2); border-radius: 6px;
+    cursor: pointer; font-family: var(--font-mono); font-size: 0.78rem;
+    color: var(--text-muted); transition: all 0.2s;
+  }
+  .size-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,201,255,0.07); }
+
+  @media (max-width: 600px) {
+    .hero-title { font-size: 1.8rem; }
+    input[type="number"] { width: 55px; }
+    .method-results { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container header-inner">
+    <div class="logo">
+      <div class="logo-title">MÉTODOS ITERATIVOS</div>
+      <div class="logo-sub">Tarea 6 — Métodos Numéricos · Lic. Brígida Carvajal</div>
+    </div>
+    <div class="badge">Joshua Erick Cossio Gallegos· <span>C.I. 12544895</span></div>
+  </div>
+</header>
+
+<main class="container">
+
+  <div class="hero">
+    <div class="hero-eyebrow">Proyecto 1 · Semana 3</div>
+    <h1 class="hero-title">Solver de Sistemas<br><span>Lineales Iterativos</span></h1>
+    <p class="hero-desc">
+      Gauss-Seidel · SOR · Gradiente Conjugado. Ingresa cualquier sistema Ax = b y visualiza
+      la convergencia paso a paso de los tres métodos.
+    </p>
+  </div>
+
+  <!-- ── INPUT SECTION ── -->
+  <div class="card">
+    <div class="card-header">
+      <div class="section-title">Configurar Sistema Ax = b</div>
+    </div>
+
+    <div class="size-row">
+      <span class="size-label">Tamaño n =</span>
+      <button class="size-btn" onclick="setSize(3)">3×3</button>
+      <button class="size-btn" onclick="setSize(4)">4×4</button>
+      <button class="size-btn active" onclick="setSize(6)">6×6</button>
+    </div>
+
+    <div class="presets">
+      <span class="size-label" style="line-height:30px">Cargar ejemplo:</span>
+      <button class="preset-btn" onclick="loadPreset('thermal')">🌡️ Flujo térmico 4×4</button>
+      <button class="preset-btn" onclick="loadPreset('water')">💧 Red de agua 6×6</button>
+    </div>
+
+    <div class="tabs" style="margin-bottom:20px">
+      <button class="tab-btn active" onclick="switchTab('matrix','input',this)">Matriz A</button>
+      <button class="tab-btn" onclick="switchTab('config','input',this)">Parámetros</button>
+    </div>
+
+    <div id="tab-matrix" class="tab-content active">
+      <div class="matrix-label">→ Ingresa los coeficientes de la matriz A y el vector b:</div>
+      <div id="matrix-container"></div>
+    </div>
+
+    <div id="tab-config" class="tab-content">
+      <div class="config-row">
+        <div class="config-field">
+          <label class="config-label">TOLERANCIA (ε)</label>
+          <input type="number" id="tolerance" class="config-input" value="1e-6" step="any">
+        </div>
+        <div class="config-field">
+          <label class="config-label">MÁX. ITERACIONES</label>
+          <input type="number" id="max-iter" class="config-input" value="200" min="1" max="5000">
+        </div>
+        <div class="config-field">
+          <label class="config-label">PARÁMETRO ω (SOR)</label>
+          <input type="number" id="omega" class="config-input" value="1.25" step="0.05" min="0.1" max="1.99">
+        </div>
+      </div>
+    </div>
+
+    <div id="error-msg" class="error-msg"></div>
+
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="solve()">
+        <span>▶ Resolver</span>
+        <div class="loading spinner" id="spinner"></div>
+      </button>
+      <button class="btn btn-secondary" onclick="clearAll()">↺ Limpiar</button>
+    </div>
+  </div>
+
+  <!-- ── RESULTS ── -->
+  <div id="results-area">
+
+    <!-- Matrix properties -->
+    <div class="card">
+      <div class="section-title">Propiedades de la Matriz</div>
+      <div class="props-grid" id="props-grid"></div>
+    </div>
+
+    <!-- Summary cards -->
+    <div class="section-title">Resultados por Método</div>
+    <div class="method-results" id="method-cards"></div>
+
+    <!-- Convergence chart -->
+    <div class="card">
+      <div class="card-header">
+        <div class="section-title">Evolución del Error ‖e‖∞</div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="conv-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- Tarea 7 — Comparative table -->
+    <div class="card">
+      <div class="section-title">Tarea 7 — Tabla Comparativa</div>
+      <div class="comp-table-wrap">
+        <table id="comp-table"></table>
+      </div>
+    </div>
+
+    <!-- Iteration details -->
+    <div class="card">
+      <div class="card-header">
+        <div class="section-title">Iteraciones Detalladas</div>
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('gs','iter',this)">Gauss-Seidel</button>
+          <button class="tab-btn" onclick="switchTab('sor','iter',this)">SOR</button>
+          <button class="tab-btn" onclick="switchTab('cg','iter',this)">CG</button>
+        </div>
+      </div>
+      <div id="tab-iter-gs" class="tab-content active"><div class="iter-table-wrap" id="iter-gs"></div></div>
+      <div id="tab-iter-sor" class="tab-content"><div class="iter-table-wrap" id="iter-sor"></div></div>
+      <div id="tab-iter-cg" class="tab-content"><div class="iter-table-wrap" id="iter-cg"></div></div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div class="container">
+    Universidad Mayor de San Andrés · Facultad de Ciencias Puras y Naturales
+    · Métodos Numéricos · Proyecto 1 · Semana 3 · 2026
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════
+let currentN = 6;
+let chartInstance = null;
+
+// ══════════════════════════════════════════════════════════════
+//  PRESETS
+// ══════════════════════════════════════════════════════════════
+const PRESETS = {
+  thermal: {
+    n: 4,
+    A: [
+      [ 10, -2, -1, -1],
+      [ -2, 12, -3, -1],
+      [ -1, -3, 11, -2],
+      [ -1, -1, -2,  9]
+    ],
+    b: [85, 110, 95, 70]
+  },
+  water: {
+    n: 6,
+    A: [
+      [ 8, -2, -1, -1,  0,  0],
+      [-2,  9, -2,  0, -2,  0],
+      [-1, -2, 10, -3,  0, -1],
+      [-1,  0, -3, 11, -2, -2],
+      [ 0, -2,  0, -2,  8, -1],
+      [ 0,  0, -1, -2, -1,  7]
+    ],
+    b: [120, 150, 130, 140, 100, 90]
+  }
+};
+
+// ══════════════════════════════════════════════════════════════
+//  MATRIX BUILDER
+// ══════════════════════════════════════════════════════════════
+function buildMatrix(n) {
+  currentN = n;
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === `${n}×${n}`);
+  });
+
+  const container = document.getElementById('matrix-container');
+  container.innerHTML = '';
+
+  for (let i = 0; i < n; i++) {
+    const row = document.createElement('div');
+    row.className = 'matrix-row';
+    row.style.marginBottom = '6px';
+
+    const label = document.createElement('div');
+    label.className = 'matrix-row-label';
+    label.textContent = `f${i+1}`;
+    row.appendChild(label);
+
+    for (let j = 0; j < n; j++) {
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.step = 'any';
+      inp.id = `a_${i}_${j}`;
+      inp.value = (i === j) ? 1 : 0;
+      row.appendChild(inp);
+    }
+
+    const eq = document.createElement('div');
+    eq.className = 'matrix-equals'; eq.textContent = '=';
+    row.appendChild(eq);
+
+    const bInp = document.createElement('input');
+    bInp.type = 'number'; bInp.step = 'any';
+    bInp.id = `b_${i}`; bInp.value = 0;
+    bInp.className = 'b-input';
+    row.appendChild(bInp);
+
+    container.appendChild(row);
+  }
+}
+
+function setSize(n) { buildMatrix(n); }
+
+function loadPreset(name) {
+  const p = PRESETS[name];
+  buildMatrix(p.n);
+  for (let i = 0; i < p.n; i++) {
+    for (let j = 0; j < p.n; j++) {
+      document.getElementById(`a_${i}_${j}`).value = p.A[i][j];
+    }
+    document.getElementById(`b_${i}`).value = p.b[i];
+  }
+  document.getElementById('results-area').style.display = 'none';
+}
+
+function clearAll() {
+  buildMatrix(currentN);
+  document.getElementById('results-area').style.display = 'none';
+  document.getElementById('error-msg').style.display = 'none';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  TAB SWITCHER
+// ══════════════════════════════════════════════════════════════
+function switchTab(id, group, btnEl) {
+  if (group === 'input') {
+    ['tab-matrix','tab-config'].forEach(tid => {
+      const el = document.getElementById(tid);
+      if (el) el.classList.remove('active');
+    });
+    document.getElementById('tab-' + id).classList.add('active');
+    btnEl.closest('.tabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  } else if (group === 'iter') {
+    ['gs','sor','cg'].forEach(x => {
+      const el = document.getElementById('tab-iter-' + x);
+      if (el) el.classList.remove('active');
+    });
+    document.getElementById('tab-iter-' + id).classList.add('active');
+    btnEl.closest('.tabs').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MATH UTILITIES
+// ══════════════════════════════════════════════════════════════
+function matVec(A, x) {
+  const n = x.length;
+  return Array.from({length:n}, (_,i) => A[i].reduce((s,a,j) => s + a*x[j], 0));
+}
+function vecSub(a, b) { return a.map((v,i) => v - b[i]); }
+function vecAdd(a, b) { return a.map((v,i) => v + b[i]); }
+function vecScale(a, s) { return a.map(v => v*s); }
+function dot(a, b) { return a.reduce((s,v,i) => s + v*b[i], 0); }
+function normInf(v) { return Math.max(...v.map(Math.abs)); }
+function norm2(v) { return Math.sqrt(dot(v,v)); }
+
+function luSolve(A, b) {
+  const n = b.length;
+  const M = A.map(r => [...r]);
+  const x = [...b];
+  for (let p = 0; p < n; p++) {
+    let max = Math.abs(M[p][p]), mi = p;
+    for (let i = p+1; i < n; i++) if (Math.abs(M[i][p]) > max) { max = Math.abs(M[i][p]); mi = i; }
+    [M[p], M[mi]] = [M[mi], M[p]]; [x[p], x[mi]] = [x[mi], x[p]];
+    if (Math.abs(M[p][p]) < 1e-14) return null;
+    for (let i = p+1; i < n; i++) {
+      const f = M[i][p] / M[p][p];
+      for (let j = p; j < n; j++) M[i][j] -= f * M[p][j];
+      x[i] -= f * x[p];
+    }
+  }
+  for (let i = n-1; i >= 0; i--) {
+    for (let j = i+1; j < n; j++) x[i] -= M[i][j] * x[j];
+    x[i] /= M[i][i];
+  }
+  return x;
+}
+
+function matProps(A) {
+  const n = A.length;
+  const sym = A.every((r,i) => r.every((v,j) => Math.abs(v - A[j][i]) < 1e-10));
+  let diaDom = true;
+  for (let i = 0; i < n; i++) {
+    const d = Math.abs(A[i][i]);
+    const s = A[i].reduce((acc,v,j) => j!==i ? acc+Math.abs(v) : acc, 0);
+    if (d <= s) { diaDom = false; break; }
+  }
+  return { sym, diaDom };
+}
+
+// ══════════════════════════════════════════════════════════════
+//  ITERATIVE METHODS
+// ══════════════════════════════════════════════════════════════
+function gaussSeidel(A, b, tol, maxIter) {
+  const n = b.length;
+  let x = new Array(n).fill(0);
+  const hist = [{ k:0, x:[...x], error:null }];
+  for (let k = 1; k <= maxIter; k++) {
+    const xp = [...x];
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let j = 0; j < n; j++) if (j !== i) s += A[i][j] * x[j];
+      x[i] = (b[i] - s) / A[i][i];
+    }
+    const err = normInf(vecSub(x, xp));
+    hist.push({ k, x:[...x], error: err });
+    if (err < tol) break;
+  }
+  return hist;
+}
+
+function sor(A, b, omega, tol, maxIter) {
+  const n = b.length;
+  let x = new Array(n).fill(0);
+  const hist = [{ k:0, x:[...x], error:null }];
+  for (let k = 1; k <= maxIter; k++) {
+    const xp = [...x];
+    for (let i = 0; i < n; i++) {
+      let s = 0;
+      for (let j = 0; j < n; j++) if (j !== i) s += A[i][j] * x[j];
+      const gs = (b[i] - s) / A[i][i];
+      x[i] = (1 - omega) * xp[i] + omega * gs;
+    }
+    const err = normInf(vecSub(x, xp));
+    hist.push({ k, x:[...x], error: err });
+    if (err < tol) break;
+  }
+  return hist;
+}
+
+function conjugateGradient(A, b, tol, maxIter) {
+  const n = b.length;
+  let x = new Array(n).fill(0);
+  let r = vecSub(b, matVec(A, x));
+  let p = [...r];
+  let rTr = dot(r, r);
+  const hist = [{ k:0, x:[...x], error:null, alpha:null, beta:null, normR:norm2(r) }];
+
+  for (let k = 0; k < maxIter; k++) {
+    const Ap = matVec(A, p);
+    const alpha = rTr / dot(p, Ap);
+    x = vecAdd(x, vecScale(p, alpha));
+    r = vecSub(r, vecScale(Ap, alpha));
+    const rTrNew = dot(r, r);
+    const beta = rTr > 1e-30 ? rTrNew / rTr : 0;
+    const normR = Math.sqrt(rTrNew);
+    hist.push({ k:k+1, x:[...x], error:normR, alpha, beta, normR });
+    p = vecAdd(r, vecScale(p, beta));
+    rTr = rTrNew;
+    if (normR < tol) break;
+  }
+  return hist;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  MAIN SOLVE
+// ══════════════════════════════════════════════════════════════
+function solve() {
+  const errEl = document.getElementById('error-msg');
+  errEl.style.display = 'none';
+
+  const n = currentN;
+  const A = [], b = [];
+  try {
+    for (let i = 0; i < n; i++) {
+      A.push([]);
+      for (let j = 0; j < n; j++) {
+        const v = parseFloat(document.getElementById(`a_${i}_${j}`).value);
+        if (isNaN(v)) throw new Error(`a[${i+1}][${j+1}] no es un número válido`);
+        A[i].push(v);
+      }
+      const bv = parseFloat(document.getElementById(`b_${i}`).value);
+      if (isNaN(bv)) throw new Error(`b[${i+1}] no es un número válido`);
+      b.push(bv);
+    }
+  } catch(e) {
+    errEl.textContent = '⚠ ' + e.message; errEl.style.display = 'block'; return;
+  }
+
+  const tol = parseFloat(document.getElementById('tolerance').value) || 1e-6;
+  const maxIt = parseInt(document.getElementById('max-iter').value) || 200;
+  const omega = parseFloat(document.getElementById('omega').value) || 1.25;
+
+  const xExact = luSolve(A.map(r=>[...r]), [...b]);
+  if (!xExact) {
+    errEl.textContent = '⚠ El sistema es singular o no tiene solución única.';
+    errEl.style.display = 'block'; return;
+  }
+
+  const gsHist  = gaussSeidel(A, b, tol, maxIt);
+  const sorHist = sor(A, b, omega, tol, maxIt);
+  const cgHist  = conjugateGradient(A, b, tol, maxIt);
+
+  const xGS  = gsHist[gsHist.length-1].x;
+  const xSOR = sorHist[sorHist.length-1].x;
+  const xCG  = cgHist[cgHist.length-1].x;
+
+  renderProps(A, n);
+  renderMethodCards(n, xExact, xGS, xSOR, xCG, gsHist, sorHist, cgHist, omega);
+  renderChart(gsHist, sorHist, cgHist);
+  renderCompTable(n, xExact, xGS, xSOR, xCG, gsHist, sorHist, cgHist, omega);
+  renderIterTable('iter-gs', gsHist, n, 'gs');
+  renderIterTable('iter-sor', sorHist, n, 'sor');
+  renderCGTable('iter-cg', cgHist, n);
+
+  document.getElementById('results-area').style.display = 'block';
+  document.getElementById('results-area').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ══════════════════════════════════════════════════════════════
+//  RENDER FUNCTIONS
+// ══════════════════════════════════════════════════════════════
+function renderProps(A, n) {
+  const p = matProps(A);
+  const html = `
+    <div class="prop-card">
+      <div class="prop-title">Tamaño</div>
+      <div class="prop-value">${n} × ${n}</div>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Simétrica</div>
+      <div class="prop-value ${p.sym ? 'green' : ''}">${p.sym ? '✓ Sí' : '✗ No'}</div>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Diag. Dominante</div>
+      <div class="prop-value ${p.diaDom ? 'green' : 'amber'}">${p.diaDom ? '✓ Sí' : '✗ No'}</div>
+    </div>
+    <div class="prop-card">
+      <div class="prop-title">Convergencia GS/SOR</div>
+      <div class="prop-value ${p.diaDom ? 'green' : 'amber'}">${p.diaDom ? '✓ Garantizada' : 'No garantizada'}</div>
+    </div>
+  `;
+  document.getElementById('props-grid').innerHTML = html;
+}
+
+function renderMethodCards(n, xE, xGS, xSOR, xCG, gsH, sorH, cgH, omega) {
+  const varNames = Array.from({length:n}, (_,i) => `x${i+1}`);
+  const methods = [
+    { cls:'gs', label:'Gauss-Seidel', x:xGS, hist:gsH, iters:gsH.length-1 },
+    { cls:'sor', label:`SOR (ω=${omega})`, x:xSOR, hist:sorH, iters:sorH.length-1 },
+    { cls:'cg', label:'Gradiente Conjugado', x:xCG, hist:cgH, iters:cgH.length-1 },
+    { cls:'exact', label:'Solución Exacta', x:xE, hist:null, iters:null }
+  ];
+
+  const cards = methods.map(m => {
+    const errFin = m.hist ? normInf(vecSub(m.x, xE)) : 0;
+    const vals = varNames.map((v,i) => `
+      <div class="result-row">
+        <span class="result-label">${v}</span>
+        <span class="result-value">${m.x[i].toFixed(6)}</span>
+      </div>`).join('');
+    const pills = m.hist ? `
+      <div class="stat-pills">
+        <span class="stat-pill iters">k = ${m.iters}</span>
+        <span class="stat-pill error">‖e‖∞ = ${errFin.toExponential(2)}</span>
+      </div>` : '';
+    return `
+      <div class="method-card ${m.cls}">
+        <div class="method-card-title">
+          <div class="method-dot ${m.cls}"></div>${m.label}
+        </div>
+        <div class="result-values">${vals}</div>
+        ${pills}
+      </div>`;
+  }).join('');
+  document.getElementById('method-cards').innerHTML = cards;
+}
+
+function renderChart(gsH, sorH, cgH) {
+  const maxK = Math.max(gsH.length, sorH.length, cgH.length) - 1;
+  const labels = Array.from({length: maxK+1}, (_,i) => i);
+
+  const getErrors = hist => hist.map(h => h.error === null ? null : h.error);
+
+  if (chartInstance) chartInstance.destroy();
+  const ctx = document.getElementById('conv-chart').getContext('2d');
+  chartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Gauss-Seidel', data: getErrors(gsH), borderColor:'#00c9ff', backgroundColor:'rgba(0,201,255,0.05)',
+          tension:0.3, pointRadius:2, borderWidth:2 },
+        { label:`SOR`, data: getErrors(sorH), borderColor:'#a78bfa', backgroundColor:'rgba(167,139,250,0.05)',
+          tension:0.3, pointRadius:2, borderWidth:2 },
+        { label:'Gradiente Conjugado', data: getErrors(cgH), borderColor:'#10b981', backgroundColor:'rgba(16,185,129,0.05)',
+          tension:0.3, pointRadius:3, borderWidth:2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        x: { ticks:{ color:'#64748b', font:{family:'Space Mono',size:10} }, grid:{ color:'rgba(255,255,255,0.04)' },
+             title:{ display:true, text:'Iteración k', color:'#64748b', font:{family:'Syne'} } },
+        y: { type:'logarithmic', ticks:{ color:'#64748b', font:{family:'Space Mono',size:10} },
+             grid:{ color:'rgba(255,255,255,0.04)' },
+             title:{ display:true, text:'‖e‖∞ (escala log)', color:'#64748b', font:{family:'Syne'} } }
+      },
+      plugins: {
+        legend:{ labels:{ color:'#e2e8f0', font:{family:'Syne',size:11} } },
+        tooltip:{ bodyFont:{family:'Space Mono'}, titleFont:{family:'Syne'} }
+      }
+    }
+  });
+}
+
+function renderCompTable(n, xE, xGS, xSOR, xCG, gsH, sorH, cgH, omega) {
+  const varNames = Array.from({length:n}, (_,i) => `x${i+1}`);
+  const heads = ['Método', 'Iter', ...varNames, '‖e‖∞'].map(h => `<th>${h}</th>`).join('');
+
+  const row = (cls, label, x, iters, err) => {
+    const vals = x.map(v => `<td>${v.toFixed(5)}</td>`).join('');
+    const tagHtml = `<span class="tag tag-${cls}">${label}</span>`;
+    const errStr = err === 0 ? '<td style="color:var(--exact-color)">0 (exacto)</td>'
+                             : `<td style="color:var(--cg-color)">${err.toExponential(2)}</td>`;
+    return `<tr><td>${tagHtml}</td><td>${iters !== null ? iters : '—'}</td>${vals}${errStr}</tr>`;
+  };
+
+  const tbody = [
+    row('gs',    'Gauss-Seidel',      xGS,  gsH.length-1,  normInf(vecSub(xGS, xE))),
+    row('sor',   `SOR ω=${omega}`,    xSOR, sorH.length-1, normInf(vecSub(xSOR, xE))),
+    row('cg',    'Grad. Conjugado',   xCG,  cgH.length-1,  normInf(vecSub(xCG, xE))),
+    row('exact', 'Exacta (G-J)',      xE,   null,          0)
+  ].join('');
+
+  document.getElementById('comp-table').innerHTML =
+    `<thead><tr>${heads}</tr></thead><tbody>${tbody}</tbody>`;
+}
+
+function renderIterTable(elId, hist, n, cls) {
+  const varNames = Array.from({length:n}, (_,i) => `x${i+1}`);
+  const heads = ['k', ...varNames, '‖e‖∞'].map(h => `<th>${h}</th>`).join('');
+  const rows = hist.map(h => {
+    const vals = h.x.map(v => `<td>${v.toFixed(6)}</td>`).join('');
+    const err = h.error === null ? '<td>—</td>' : `<td>${h.error.toExponential(3)}</td>`;
+    return `<tr><td>${h.k}</td>${vals}${err}</tr>`;
+  }).join('');
+  const el = document.getElementById(elId);
+  el.innerHTML = `<table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderCGTable(elId, hist, n) {
+  const varNames = Array.from({length:n}, (_,i) => `x${i+1}`);
+  const heads = ['k', 'α_k', 'β_k', '‖r_k‖', ...varNames].map(h => `<th>${h}</th>`).join('');
+  const rows = hist.map(h => {
+    const vals = h.x.map(v => `<td>${v.toFixed(5)}</td>`).join('');
+    const alpha = h.alpha !== null ? h.alpha.toFixed(6) : '—';
+    const beta  = h.beta  !== null ? h.beta.toFixed(6)  : '—';
+    const normR = h.normR !== undefined ? h.normR.toExponential(3) : '—';
+    return `<tr><td>${h.k}</td><td>${alpha}</td><td>${beta}</td><td>${normR}</td>${vals}</tr>`;
+  }).join('');
+  const el = document.getElementById(elId);
+  el.innerHTML = `<table><thead><tr>${heads}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ══════════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════════
+buildMatrix(6);
+loadPreset('water');
+</script>
+</body>
+</html>
